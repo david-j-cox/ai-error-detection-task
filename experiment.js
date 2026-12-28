@@ -290,6 +290,10 @@
     on_finish: () => { window.__done = true; if (mode !== "none" && !window.__TEST_HOOKS__) location.href = finishUrl(C.PROLIFIC_COMPLETE_CODE); },
   };
 
-  await jsPsych.run([consent, instructions, comprehension, compGate, training, trainGate, assign,
-    ...phaseNodes, estimates, strategy, finalSave, debrief]);
+  // Preview/local only: &jump=end skips straight to the end-of-task questions and debrief.
+  const jumpEnd = devOK && q.get("jump") === "end";
+  await jsPsych.run(jumpEnd
+    ? [assign, estimates, strategy, finalSave, debrief]
+    : [consent, instructions, comprehension, compGate, training, trainGate, assign,
+      ...phaseNodes, estimates, strategy, finalSave, debrief]);
 })();
