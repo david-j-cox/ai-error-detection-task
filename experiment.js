@@ -1,5 +1,5 @@
-// Session (handoff 3.5): consent, instructions + comprehension, training, assignment, three
-// phases (information part + test part each), questions, debrief, return to Prolific.
+// Session (handoff 3.5): consent, instructions + comprehension, training, assignment, four
+// phases (ABAB) (information part + test part each), questions, debrief, return to Prolific.
 (async function () {
   const C = window.CONFIG, D = window.Design;
   const q = new URLSearchParams(location.search);
@@ -16,9 +16,9 @@
   };
   let forcedCell = null;
   if (preview) {
-    const m = preview.match(/^(told|practiced)-(25-5-25|5-25-5)$/);
-    if (!m) { document.body.innerHTML = "<p>Unknown preview cell. Use told-25-5-25, told-5-25-5, practiced-25-5-25 or practiced-5-25-5.</p>"; return; }
-    forcedCell = C.CELLS.findIndex((c) => c.info === m[1] && c.order === m[2]);
+    const names = C.CELLS.map((c) => `${c.info}-${c.order}`);
+    forcedCell = names.indexOf(preview);
+    if (forcedCell < 0) { document.body.innerHTML = `<p>Unknown preview cell. Use ${names.join(", ")}.</p>`; return; }
   } else if (devOK && q.get("cell") !== null) forcedCell = Number(q.get("cell"));
 
   const rand32 = () => crypto.getRandomValues(new Uint32Array(1))[0];
@@ -27,7 +27,7 @@
     seed: devOK && q.get("seed") ? Number(q.get("seed")) >>> 0 : rand32(),
     total: 0, comprehension_attempts: 0, training_attempts: 0, training_score: null,
     plan: null, cellIndex: null, start: new Date().toISOString(),
-    estimates: [null, null, null], strategy_text: "", ai_use: "",
+    estimates: [], strategy_text: "", ai_use: "",
   };
   window.__session = devOK ? S : undefined;
   const saver = new window.Saver(C, mode);
@@ -49,7 +49,7 @@
     participant: S.participant, info: S.plan ? S.plan.info : "", order: S.plan ? S.plan.order : "",
     seed: S.seed, button_order: S.plan ? S.plan.buttonOrder : "", training_score: S.training_score,
     comprehension_attempts: S.comprehension_attempts, training_attempts: S.training_attempts,
-    estimate_1: S.estimates[0], estimate_2: S.estimates[1], estimate_3: S.estimates[2],
+    estimate_1: S.estimates[0], estimate_2: S.estimates[1], estimate_3: S.estimates[2], estimate_4: S.estimates[3],
     strategy_text: S.strategy_text, ai_use: S.ai_use, points: S.total, bonus: S.bonus ?? "",
     start: S.start, end: completed ? new Date().toISOString() : "", browser: navigator.userAgent,
     screen_size: `${window.screen.width}x${window.screen.height}`, completed: completed ? 1 : 0,
@@ -116,20 +116,21 @@
       page(`<h2>Points</h2><p>After you open a record:</p>
         <ul><li>If the summary is wrong and you click <b>Report error</b>, you earn the points shown on screen for catching an error. This amount differs between AI tools.</li>
         <li>If you click <b>Looks correct</b>, you get <b>0 points</b>.</li>
-        <li>If you click <b>Report error</b> when the summary matches the record, you <b>lose 2 points</b>.</li></ul>
+        <li>If you click <b>Report error</b> when the summary matches the record, you <b>lose ${-C.PAYOFF[C.ORDERS[Object.keys(C.ORDERS)[0]][0]].false_report} points</b>.</li></ul>
         <p>The points for each choice are always shown at the top of the screen.</p>
         <p>Your bonus is your points times $${C.DOLLARS_PER_POINT.toFixed(3)} (for example, 250 points = $${(250 * C.DOLLARS_PER_POINT).toFixed(2)}).</p>`),
       page(`<h2>Timing</h2><p>Each summary takes at least ${Math.round(C.MIN_TRIAL_MS / 1000)} seconds, whichever button you choose, so opening a record does not slow you down.</p>
-        <p>You will work with three AI tools, one after another. Each tool has its own name and color.</p>
+        <p>You will work with ${C.N_PHASES === 4 ? "four" : C.N_PHASES} AI tools, one after another. Each tool has its own name and color.</p>
         <p>Next come three quick questions about the buttons and points.</p>`),
     ],
   };
   const radio = (name, label, opts) => `<fieldset class="q"><legend>${label}</legend>${opts.map((o, i) =>
     `<label><input type="radio" name="${name}" value="${i}" required> ${o}</label>`).join("")}</fieldset>`;
+  const LOSS = `You lose ${-C.PAYOFF[C.ORDERS[Object.keys(C.ORDERS)[0]][0]].false_report} points`;   // same at both rates
   const COMP = [
-    ["q1", "What happens when you click Accept?", ["You get 1 point and move on, without seeing the record", "The record appears", "You lose 2 points"], 0],
+    ["q1", "What happens when you click Accept?", ["You get 1 point and move on, without seeing the record", "The record appears", LOSS], 0],
     ["q2", "You open a record, and the summary does not match it. Which choice earns points?", ["Looks correct", "Report error", "Neither choice earns points"], 1],
-    ["q3", "You open a record, the summary matches it, and you click Report error. What happens?", ["You get 1 point", "Nothing happens", "You lose 2 points"], 2],
+    ["q3", "You open a record, the summary matches it, and you click Report error. What happens?", ["You get 1 point", "Nothing happens", LOSS], 2],
   ];
   let compPass = false;
   const comprehension = {
@@ -220,7 +221,7 @@
     const nTrials = C.INFO_TRIALS + testN;
     for (let i = 0; i < nTrials; i++) {
       if (i === C.INFO_TRIALS) {
-        phaseNodes.push(screen(() => `<h2>${swatch(phase(p).tool)}</h2><p>${told() ? C.TEXT.told_close(phase(p).k) : C.TEXT.practiced_close()}</p>`));
+        phaseNodes.push(screen(() => `<h2>${swatch(phase(p).tool)}</h2><p>${told() ? C.TEXT.told_close(phase(p).k, C.RUN_LENGTH) : C.TEXT.practiced_close(C.INFO_TRIALS)}</p>`));
         phaseNodes.push(screen(() => `<h2>${swatch(phase(p).tool)}</h2><p>Now ${testN} more summaries from ${phase(p).tool.name}. Both buttons are available. For each one, choose <b>Accept</b> or <b>Open record</b>.</p>`, "Start"));
       }
       phaseNodes.push({
@@ -229,7 +230,7 @@
         img: () => imgUrl(byId[phase(p).trials[i].item_id]),
         tool_name: () => phase(p).tool.name,
         tool_color: () => phase(p).tool.color,
-        label: () => phase(p).trials[i].part === "test" ? (told() ? C.TEXT.told_label(phase(p).k) : C.TEXT.practiced_label()) : "",
+        label: () => phase(p).trials[i].part === "test" ? (told() ? C.TEXT.told_label(phase(p).k, C.RUN_LENGTH) : C.TEXT.practiced_label()) : "",
         payoff: () => C.PAYOFF[phase(p).rate],
         mode: () => phase(p).trials[i].part === "test" ? "test" : told() ? "info-told" : "info-practiced",
         is_error: () => phase(p).trials[i].is_error,
@@ -258,7 +259,7 @@
     html: () => page(`<p>For each AI tool, please give your best estimate.</p>` + S.plan.phases.map((ph, j) =>
       `<fieldset class="q"><legend>${swatch(ph.tool)}: Out of the last ${testN} outputs, how many had an error?</legend>
        <input type="number" name="e${j}" min="0" max="${testN}" step="1" required></fieldset>`).join("")),
-    on_finish: (d) => { S.estimates = [0, 1, 2].map((j) => Number(d.response["e" + j])); },
+    on_finish: (d) => { S.estimates = S.plan.phases.map((ph, j) => Number(d.response["e" + j])); },
   };
   const strategy = {
     type: jsPsychSurveyHtmlForm, button_label: "Continue",

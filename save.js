@@ -11,7 +11,7 @@
   const TRIAL_COLS = ["trial_type", "participant", "info", "order", "phase", "rate", "part", "trial", "item_id", "k",
     "opened", "ms_to_open", "response", "ms_to_response", "trial_ms", "points", "tab_hidden_ms", "idle_prompts"];
   const PART_COLS = ["trial_type", "participant", "info", "order", "seed", "button_order", "training_score",
-    "comprehension_attempts", "training_attempts", "estimate_1", "estimate_2", "estimate_3", "strategy_text",
+    "comprehension_attempts", "training_attempts", "estimate_1", "estimate_2", "estimate_3", "estimate_4", "strategy_text",
     "ai_use", "points", "bonus", "start", "end", "browser", "screen_size", "completed", "screened_out",
     "version", "stage"];
   const ID_COLS = ["trial_type", "participant", "PROLIFIC_PID", "STUDY_ID", "SESSION_ID", "bonus", "stage"];

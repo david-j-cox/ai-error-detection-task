@@ -5,26 +5,29 @@
     VERSION: "1.0.0-draft",
 
     // ---- design (3.1) ----
+    // ABAB reversal (changed 2026-12-29 from the handoff's 25-5-25 with 20 + 80 trials per phase)
     CELLS: [                                  // index = DataPipe condition number
-      { info: "told", order: "25-5-25" },
-      { info: "told", order: "5-25-5" },
-      { info: "practiced", order: "25-5-25" },
-      { info: "practiced", order: "5-25-5" },
+      { info: "told", order: "10-50-10-50" },
+      { info: "told", order: "50-10-50-10" },
+      { info: "practiced", order: "10-50-10-50" },
+      { info: "practiced", order: "50-10-50-10" },
     ],
-    ORDERS: { "25-5-25": [25, 5, 25], "5-25-5": [5, 25, 5] },
-    N_PHASES: 3,
-    INFO_TRIALS: 20,                          // information part per phase (3.2)
-    TEST_TRIALS: 80,                          // test part per phase (3.3)
-    RUN_LENGTH: 20,                           // errors are placed per run of 20 trials (3.6)
-    ERRORS_PER_RUN: { 5: 1, 25: 5 },
+    ORDERS: { "10-50-10-50": [10, 50, 10, 50], "50-10-50-10": [50, 10, 50, 10] },
+    N_PHASES: 4,
+    INFO_TRIALS: 10,                          // information part per phase (3.2)
+    TEST_TRIALS: 40,                          // test part per phase (3.3)
+    RUN_LENGTH: 10,                           // errors are placed per run of 10 trials (3.6)
+    ERRORS_PER_RUN: { 10: 1, 50: 5 },
     ERROR_FIELDS: ["item", "quantity", "ship_date"],
 
     // ---- payoffs (3.4) ----
+    // opening and checking honestly earns 2 points a trial at both rates (0.10 x 20, 0.50 x 4)
+    // against 1 for accepting; -4 keeps "open and always report" below accepting at 50%
     PAYOFF: {
-      5:  { accept: 1, hit: 40, correct_reject: 0, false_report: -2 },
-      25: { accept: 1, hit: 8,  correct_reject: 0, false_report: -2 },
+      10: { accept: 1, hit: 20, correct_reject: 0, false_report: -4 },
+      50: { accept: 1, hit: 4,  correct_reject: 0, false_report: -4 },
     },
-    TOLD_ADJUSTMENT_PER_PHASE: 20,            // added to told totals after the task, unannounced (3.2)
+    TOLD_ADJUSTMENT_PER_PHASE: 10,            // told info part earns 10 x 1, practiced 10 x 2 on average (3.2)
     DOLLARS_PER_POINT: 0.004,
 
     // ---- timing (3.3) ----
@@ -39,16 +42,16 @@
     TRAINING_ATTEMPTS: 2,
     MIN_SCREEN_WIDTH: 1000,                   // desktop only
 
-    // ---- tools: neutral names and colors, 3 drawn per person (3.2, 3.6) ----
-    TOOL_NAMES: ["Kestrel", "Juniper", "Cobalt", "Meridian", "Harbor", "Lumen"],
-    TOOL_COLORS: ["#2f6db3", "#b3542f", "#2f8a5b", "#7a4fb0", "#a8862a", "#2a8f99"],
+    // ---- tools: neutral names and colors, one per phase drawn per person (3.2, 3.6) ----
+    TOOL_NAMES: ["Kestrel", "Juniper", "Cobalt", "Meridian", "Harbor", "Lumen", "Alder", "Quill"],
+    TOOL_COLORS: ["#2f6db3", "#b3542f", "#2f8a5b", "#7a4fb0", "#a8862a", "#2a8f99", "#b0417a", "#5b6b2f"],
     TRAINING_TOOL: { name: "Practice tool", color: "#6b7280" },
 
     // ---- text shown in the information part (3.2) ----
     TEXT: {
-      told_close: (k) => `We checked these 20 outputs. ${k} had an error. This tool keeps making errors at that rate.`,
-      practiced_close: () => "You have now checked 20 outputs. This tool keeps making errors at the rate you saw.",
-      told_label: (k) => `Error rate: ${k} in 20`,
+      told_close: (k, n) => `We checked these ${n} outputs. ${k} ${k === 1 ? "had an error" : "had errors"}. This tool keeps making errors at that rate.`,
+      practiced_close: (n) => `You have now checked ${n} outputs. This tool keeps making errors at the rate you saw.`,
+      told_label: (k, n) => `Error rate: ${k} in ${n}`,
       practiced_label: () => "Error rate: as in practice",
     },
 
@@ -71,7 +74,7 @@
     // ---- consent (lab template; Endicott College IRB) ----
     PI_NAME: "David J. Cox",
     PI_EMAIL: "dcox@endicott.edu",
-    EXPECTED_MINUTES: 30,
+    EXPECTED_MINUTES: 25,
 
     AI_USE_OPTIONS: ["Never", "Less than once a month", "About once a month", "About once a week", "Every day or almost every day"],
   };
